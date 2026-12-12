@@ -1,0 +1,6 @@
+{
+  "appId": "com.scoreboard365.app",
+  "appName": "365 scoreboard",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0d0d0d" }
+}
