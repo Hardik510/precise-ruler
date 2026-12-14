@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0e0e10" />
+  <title>Precise Ruler</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <!-- Home -->
+  <section id="home" class="screen active">
+    <header class="home-head">
+      <h1>Precise Ruler</h1>
+      <p class="muted">Measure with your camera</p>
+    </header>
+
+    <button class="mode-card" id="btn-ar">
+      <span class="mode-icon">◎</span>
+      <span class="mode-text">
+        <strong>AR measure</strong>
+        <span>Live, any size, in 3D: length, width, height</span>
+      </span>
+    </button>
+    <p id="ar-support" class="note"></p>
+
+    <button class="mode-card" id="btn-precision">
+      <span class="mode-icon">▭</span>
+      <span class="mode-text">
+        <strong>Precision (photo)</strong>
+        <span>Flat objects to the millimetre, using a card or A4 sheet as reference</span>
+      </span>
+    </button>
+
+    <div class="panel">
+      <div class="row">
+        <div>
+          <strong>AR calibration</strong>
+          <div id="calib-status" class="muted small"></div>
+        </div>
+        <button class="btn" id="btn-calibrate">Calibrate</button>
+      </div>
+      <div id="calib-choose" class="hidden">
+        <p class="muted small" style="margin:0.6rem 0">Pick something you know the exact length of. You'll place a point at each end of it.</p>
+        <div class="ref-list">
+          <button data-mm="297">A4 paper, long edge<small>297 mm · most accurate</small></button>
+          <button data-mm="85.6">Bank card, long edge<small>85.6 mm</small></button>
+        </div>
+        <div class="ref-custom" style="grid-template-columns: 1fr auto; align-items: end;">
+          <label>Your own length (mm) <input type="number" id="calib-mm" inputmode="decimal" placeholder="e.g. 500" /></label>
+          <button class="btn" id="calib-custom-go">Start</button>
+        </div>
+      </div>
+      <div class="row">
+        <strong>Units</strong>
+        <div class="seg" id="unit-seg">
+          <button data-unit="cm">cm</button>
+          <button data-unit="in">inch</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="panel tips">
+      <summary>Tips for best accuracy</summary>
+      <ul>
+        <li><b>Calibrate once</b> with an A4 sheet (most accurate) or a bank card. It corrects your phone's scale error.</li>
+        <li>AR: move the phone slowly side to side first so it maps the surface. Measure from 30–60 cm away. Hold still while a point locks.</li>
+        <li>Precision: the object and the reference must lie on the same flat surface. Fill the frame and avoid shadows; any angle is fine.</li>
+        <li>Bank cards have rounded corners: tap where the straight edges would meet.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- AR overlay (shown inside the AR session) -->
+  <section id="ar-overlay" class="screen">
+    <div class="ar-top">
+      <button class="icon-btn" id="ar-exit" aria-label="Exit">✕</button>
+      <div class="readout">
+        <div id="ar-readout" class="readout-value">—</div>
+        <div id="ar-hint" class="readout-hint">Move your phone slowly to find a surface</div>
+      </div>
+      <button class="icon-btn" id="ar-unit" aria-label="Change units">cm</button>
+    </div>
+    <div id="ar-calib-banner" class="calib-banner hidden"></div>
+    <div class="crosshair" id="crosshair"><span></span></div>
+    <div id="ar-labels"></div>
+    <div id="ar-sheet" class="sheet hidden"></div>
+    <div class="ar-bottom">
+      <button class="pill" id="ar-undo">Undo</button>
+      <button class="shutter" id="ar-add" aria-label="Add point"><span></span></button>
+      <button class="pill" id="ar-clear">Clear</button>
+    </div>
+  </section>
+
+  <!-- Precision mode -->
+  <section id="precision" class="screen">
+    <div class="p-top">
+      <button class="icon-btn" id="p-back" aria-label="Back">←</button>
+      <div class="p-title">
+        <div id="p-step" class="p-step">Take a photo</div>
+        <div id="p-sub" class="muted small"></div>
+      </div>
+      <button class="icon-btn" id="p-unit" aria-label="Change units">cm</button>
+    </div>
+
+    <div id="p-start" class="p-start">
+      <div class="panel">
+        <strong>Reference object</strong>
+        <div class="ref-list" id="ref-list"></div>
+        <div id="ref-custom" class="ref-custom hidden">
+          <label>Width (mm) <input type="number" id="ref-w" inputmode="decimal" step="0.1" /></label>
+          <label>Height (mm) <input type="number" id="ref-h" inputmode="decimal" step="0.1" /></label>
+        </div>
+      </div>
+      <label class="big-btn">
+        Take photo
+        <input type="file" id="p-file-cam" accept="image/*" capture="environment" hidden />
+      </label>
+      <label class="big-btn secondary">
+        Choose from gallery
+        <input type="file" id="p-file" accept="image/*" hidden />
+      </label>
+      <p class="note">Put the reference flat next to the object, on the same surface.</p>
+    </div>
+
+    <div id="p-stage" class="p-stage hidden">
+      <canvas id="p-canvas"></canvas>
+      <canvas id="p-loupe" class="loupe hidden" width="300" height="300"></canvas>
+    </div>
+
+    <div id="p-bottom" class="p-bottom hidden">
+      <button class="pill" id="p-undo">Undo</button>
+      <button class="pill" id="p-zoom">Zoom</button>
+      <button class="pill" id="p-snap">Snap: on</button>
+      <button class="pill primary" id="p-next">Done</button>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
