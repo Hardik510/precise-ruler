@@ -61,6 +61,12 @@ export async function startAR({ calibrateKnownMM = null, exit }) {
     domOverlay: { root: overlay },
   });
   renderer.xr.setReferenceSpaceType("local");
+  // Render (and let Chrome draw the camera feed) at the screen's full resolution
+  // instead of the lower default, which looks blurry on high-density screens.
+  try {
+    const native = XRWebGLLayer.getNativeFramebufferScaleFactor(session);
+    if (native > 0) renderer.xr.setFramebufferScaleFactor(Math.min(native, 2));
+  } catch (e) { /* keep the default */ }
   await renderer.xr.setSession(session);
   refSpace = renderer.xr.getReferenceSpace();
   viewerSpace = await session.requestReferenceSpace("viewer");
